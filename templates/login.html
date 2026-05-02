@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Validator Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0a0f1f;
+      color: white;
+    }
+
+    .background {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background-image: linear-gradient(rgba(0,255,150,0.1) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0,255,150,0.1) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .login-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      backdrop-filter: blur(15px);
+      background: rgba(255,255,255,0.05);
+      padding: 40px;
+      border-radius: 15px;
+      width: 350px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,255,150,0.3);
+    }
+
+    .card h1 {
+      margin: 0 0 5px 0;
+      background: linear-gradient(135deg, #00ff95, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: #aaa;
+      margin-bottom: 15px;
+    }
+
+    .badge {
+      background: rgba(0,255,150,0.1);
+      border: 1px solid #00ff95;
+      padding: 8px 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      display: inline-block;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.1);
+      padding: 10px 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+
+    .input-group span {
+      margin-right: 10px;
+      font-size: 18px;
+    }
+
+    .input-group input {
+      flex: 1;
+      border: none;
+      background: none;
+      color: white;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .input-group input::placeholder {
+      color: #888;
+    }
+
+    .input-group button {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 5px;
+    }
+
+    .options {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 20px;
+      color: #aaa;
+    }
+
+    .options a {
+      color: #00ff95;
+      text-decoration: none;
+    }
+
+    .options a:hover {
+      text-decoration: underline;
+    }
+
+    .security {
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .security p {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 5px;
+    }
+
+    .progress-bar {
+      height: 10px;
+      background: #111;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #00ff95, #00d4ff);
+      box-shadow: 0 0 10px #00ff95;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 12px;
+      background: #00ff95;
+      border: none;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 15px;
+      color: #0a0f1f;
+      font-size: 14px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0,255,150,0.4);
+    }
+
+    .google-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: #fff;
+      color: black;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .divider {
+      margin: 15px 0;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .signup {
+      font-size: 12px;
+      margin-top: 15px;
+      color: #aaa;
+    }
+
+    .signup a {
+      color: #00ff95;
+      text-decoration: none;
+    }
+
+    .signup a:hover {
+      text-decoration: underline;
+    }
+
+    .flashes {
+      margin-bottom: 15px;
+    }
+
+    .alert {
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .alert-error {
+      background: rgba(255,82,82,0.2);
+      border: 1px solid #ff5252;
+      color: #ff5252;
+    }
+
+    .alert-success {
+      background: rgba(0,255,150,0.2);
+      border: 1px solid #00ff95;
+      color: #00ff95;
+    }
+  </style>
+</head>
+<body>
+
+<div class="background"></div>
+
+<div class="login-container">
+  <div class="card">
+    
+    <h1>QR Validator</h1>
+    <p class="subtitle">Secure QR Code Analysis</p>
+
+    <div class="badge">🔒 AI Threat Detection Enabled</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+      <div class="input-group">
+        <span>📧</span>
+        <input type="text" name="username" placeholder="Email or Username" required>
+      </div>
+
+      <div class="input-group">
+        <span>🔑</span>
+        <input type="password" id="password" name="password" placeholder="Password" required>
+        <button type="button" onclick="togglePassword()">👁</button>
+      </div>
+
+      <div class="options">
+        <label><input type="checkbox" name="remember"> Remember Me</label>
+        <a href="#">Forgot Password?</a>
+      </div>
+
+      <div class="security">
+        <p>System Security Level</p>
+        <div class="progress-bar">
+          <div class="progress"></div>
+        </div>
+      </div>
+
+      <button type="submit" class="login-btn">Login Securely</button>
+
+      <div class="divider">OR</div>
+
+      <button type="button" class="google-btn">Continue with Google</button>
+
+      <p class="signup">Don't have an account? <a href="{{ url_for('register') }}">Create Account</a></p>
+    </form>
+
+  </div>
+</div>
+
+<script>
+  function togglePassword() {
+    const pass = document.getElementById("password");
+    pass.type = pass.type === "password" ? "text" : "password";
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", function(e) {
+    const btn = document.querySelector('.login-btn');
+    btn.textContent = '🔍 Authenticating...';
+    btn.style.opacity = '0.8';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Validator - Scan Results</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0a0f1f; color: white; min-height: 100vh; }
+    .background { position: fixed; width: 100%; height: 100%; background-image: linear-gradient(rgba(0,255,150,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,150,0.03) 1px, transparent 1px); background-size: 40px 40px; z-index: 0; }
+    .navbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: rgba(15,23,42,0.95); border-bottom: 1px solid rgba(0,255,150,0.2); position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+    .nav-left { display: flex; align-items: center; }
+    .back-btn { padding: 8px 16px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+    .back-btn:hover { background: rgba(255,255,255,0.2); border-color: #00ff95; color: #00ff95; }
+    .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #00ff95, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-right { display: flex; align-items: center; gap: 15px; }
+    .profile-container { position: relative; }
+    .profile-btn { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00ff95, #00d4ff); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: #0a0f1f; }
+    .profile-dropdown { position: absolute; top: 50px; right: 0; background: rgba(15,23,42,0.95); border: 1px solid rgba(0,255,150,0.2); border-radius: 12px; padding: 15px; min-width: 200px; display: none; z-index: 2000; }
+    .profile-dropdown.show { display: block; }
+    .profile-info { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .profile-name { font-weight: bold; color: #fff; }
+    .profile-email { color: #888; font-size: 0.85rem; }
+    .profile-menu { list-style: none; }
+    .profile-menu li { padding: 10px 12px; border-radius: 8px; cursor: pointer; color: #ccc; transition: all 0.2s; }
+    .profile-menu li:hover { background: rgba(0,255,150,0.1); color: #00ff95; }
+    .profile-menu li.logout { color: #ff5252; }
+    .sidebar { position: fixed; left: 0; top: 60px; width: 220px; height: calc(100vh - 60px); background: rgba(15,23,42,0.8); border-right: 1px solid rgba(0,255,150,0.2); padding: 20px; }
+    .sidebar-item { padding: 12px 15px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; color: #aaa; transition: all 0.2s; }
+    .sidebar-item:hover, .sidebar-item.active { background: rgba(0,255,150,0.15); color: #00ff95; }
+    .main-content { margin-left: 220px; padding: 30px; padding-top: 90px; min-height: 100vh; }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* Card Styles */
+    .card { background: rgba(20, 30, 50, 0.8); border: 1px solid rgba(0,255,150,0.15); border-radius: 16px; padding: 25px; backdrop-filter: blur(20px); margin-bottom: 20px; animation: slideUp 0.5s ease; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .card-title { font-size: 1rem; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+    .card-title .icon { font-size: 1.2rem; }
+
+    /* Summary Card */
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .summary-item { text-align: center; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; }
+    .summary-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #666; margin-bottom: 8px; }
+    .summary-value { font-size: 1.3rem; font-weight: bold; }
+    .summary-value.type { color: #00d4ff; }
+    .summary-value.score { font-size: 2.5rem; color: #fff; }
+    .status-pill { display: inline-block; padding: 8px 20px; border-radius: 25px; font-weight: bold; font-size: 0.85rem; letter-spacing: 0.5px; }
+    .pill-safe { background: linear-gradient(135deg, rgba(0,255,150,0.2), rgba(0,255,150,0.1)); color: #00ff95; border: 1px solid rgba(0,255,150,0.4); box-shadow: 0 0 20px rgba(0,255,150,0.2); }
+    .pill-suspicious { background: linear-gradient(135deg, rgba(255,179,0,0.2), rgba(255,179,0,0.1)); color: #ffb300; border: 1px solid rgba(255,179,0,0.4); box-shadow: 0 0 20px rgba(255,179,0,0.2); }
+    .pill-fraud { background: linear-gradient(135deg, rgba(255,82,82,0.2), rgba(255,82,82,0.1)); color: #ff5252; border: 1px solid rgba(255,82,82,0.4); box-shadow: 0 0 20px rgba(255,82,82,0.2); }
+
+    /* Score Progress */
+    .score-section { display: flex; align-items: center; gap: 30px; }
+    .score-circle { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
+    .score-circle svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .circle-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 10; }
+    .circle-progress { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dasharray 1.5s ease; }
+    .circle-progress.safe { stroke: #00ff95; filter: drop-shadow(0 0 10px rgba(0,255,150,0.5)); }
+    .circle-progress.suspicious { stroke: #ffb300; filter: drop-shadow(0 0 10px rgba(255,179,0,0.5)); }
+    .circle-progress.fraud { stroke: #ff5252; filter: drop-shadow(0 0 10px rgba(255,82,82,0.5)); }
+    .score-number { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .score-number .num { font-size: 2.2rem; font-weight: bold; color: #fff; display: block; }
+    .score-number .label { font-size: 0.65rem; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+    .score-details { flex: 1; }
+    .score-details h3 { font-size: 1.1rem; margin-bottom: 15px; color: #fff; }
+    .progress-bar-container { background: rgba(0,0,0,0.3); border-radius: 10px; height: 12px; overflow: hidden; margin-bottom: 10px; }
+    .progress-bar { height: 100%; border-radius: 10px; transition: width 1.5s ease; position: relative; }
+    .progress-bar.safe { background: linear-gradient(90deg, #00ff95, #00d4ff); box-shadow: 0 0 15px rgba(0,255,150,0.5); }
+    .progress-bar.suspicious { background: linear-gradient(90deg, #ffb300, #ff8c00); box-shadow: 0 0 15px rgba(255,179,0,0.5); }
+    .progress-bar.fraud { background: linear-gradient(90deg, #ff5252, #ff1744); box-shadow: 0 0 15px rgba(255,82,82,0.5); }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: #666; }
+    .progress-labels span:last-child { color: #00ff95; }
+
+    /* Risk Factors */
+    .risk-grid { display: grid; gap: 15px; }
+    .risk-box { padding: 18px; border-radius: 12px; }
+    .risk-box.safe { background: rgba(0,255,150,0.08); border: 1px solid rgba(0,255,150,0.2); }
+    .risk-box.warning { background: rgba(255,179,0,0.08); border: 1px solid rgba(255,179,0,0.2); }
+    .risk-box.danger { background: rgba(255,82,82,0.08); border: 1px solid rgba(255,82,82,0.2); }
+    .risk-header { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.95rem; margin-bottom: 12px; }
+    .risk-box.safe .risk-header { color: #00ff95; }
+    .risk-box.warning .risk-header { color: #ffb300; }
+    .risk-box.danger .risk-header { color: #ff5252; }
+    .risk-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .risk-pill { padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; background: rgba(255,255,255,0.08); color: #ccc; }
+    .risk-box.safe .risk-pill { background: rgba(0,255,150,0.15); color: #00ff95; }
+    .risk-box.warning .risk-pill { background: rgba(255,179,0,0.15); color: #ffb300; }
+    .risk-box.danger .risk-pill { background: rgba(255,82,82,0.15); color: #ff5252; }
+
+    /* Threat Assessment */
+    .threat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px; }
+    .threat-item { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px; background: rgba(0,0,0,0.2); border-radius: 12px; }
+    .threat-label { font-size: 0.85rem; color: #888; font-weight: 500; }
+    .threat-value { font-size: 1.2rem; font-weight: bold; padding: 8px 16px; border-radius: 8px; }
+    .threat-value.safe { color: #00ff95; }
+    .threat-value.warning { color: #ffb300; }
+    .threat-value.danger { color: #ff5252; }
+    .recommendation-box { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px; border-radius: 12px; font-size: 1.1rem; font-weight: bold; }
+    .recommendation-box.safe { background: rgba(0,255,150,0.15); border: 2px solid rgba(0,255,150,0.4); color: #00ff95; }
+    .recommendation-box.warning { background: rgba(255,179,0,0.15); border: 2px solid rgba(255,179,0,0.4); color: #ffb300; }
+    .recommendation-box.danger { background: rgba(255,82,82,0.15); border: 2px solid rgba(255,82,82,0.4); color: #ff5252; }
+    .rec-icon { font-size: 1.5rem; }
+    .rec-text { letter-spacing: 0.5px; }
+
+    /* Code Box */
+    .code-container { background: rgba(0,0,0,0.4); border: 1px solid rgba(0,255,150,0.2); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 15px; }
+    .code-container:hover { border-color: rgba(0,255,150,0.4); box-shadow: 0 0 20px rgba(0,255,150,0.1); }
+    .code-content { flex: 1; word-break: break-all; font-size: 0.9rem; color: #00d4ff; font-family: 'Consolas', 'Monaco', monospace; line-height: 1.5; }
+    .copy-btn { padding: 10px 18px; background: rgba(0,255,150,0.15); border: 1px solid rgba(0,255,150,0.3); border-radius: 8px; color: #00ff95; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; white-space: nowrap; }
+    .copy-btn:hover { background: rgba(0,255,150,0.25); transform: translateY(-1px); }
+
+    /* Details Grid */
+    .details-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+    .detail-card { display: flex; align-items: center; gap: 15px; padding: 18px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; transition: all 0.2s; }
+    .detail-card:hover { border-color: rgba(0,255,150,0.2); transform: translateY(-2px); }
+    .detail-icon { width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+    .detail-icon.upi { background: rgba(0,255,150,0.15); }
+    .detail-icon.url { background: rgba(0,212,255,0.15); }
+    .detail-icon.wifi { background: rgba(255,179,0,0.15); }
+    .detail-icon.amount { background: rgba(0,255,150,0.15); }
+    .detail-icon.name { background: rgba(147,112,219,0.15); }
+    .detail-info { flex: 1; min-width: 0; }
+    .detail-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: #666; margin-bottom: 4px; }
+    .detail-value { font-size: 0.95rem; color: #fff; font-weight: 500; word-break: break-all; }
+    .detail-value.upi { color: #00ff95; }
+    .detail-value.url { color: #00d4ff; }
+    .detail-value.amount { color: #00ff95; font-size: 1.1rem; font-weight: bold; }
+
+    /* Action Buttons */
+    .actions-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .action-btn { flex: 1; min-width: 140px; padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 0.95rem; cursor: pointer; border: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .action-btn.primary { background: linear-gradient(135deg, #00ff95, #00d4ff); color: #0a0f1f; }
+    .action-btn.primary:hover { box-shadow: 0 5px 30px rgba(0,255,150,0.4); transform: translateY(-2px); }
+    .action-btn.secondary { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+    .action-btn.secondary:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25); }
+    .action-btn.danger { background: transparent; border: 1px solid rgba(255,82,82,0.4); color: #ff5252; }
+    .action-btn.danger:hover { background: rgba(255,82,82,0.15); border-color: #ff5252; }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  </style>
+</head>
+<body>
+  <div class="background"></div>
+  <nav class="navbar">
+    <div class="nav-left">
+      <button class="back-btn" onclick="window.location.href='/scan'">← Back to Scan</button>
+    </div>
+    <div class="logo">🔒 QR Validator</div>
+    <div class="nav-right">
+      <div class="profile-container">
+        <button class="profile-btn" onclick="toggleProfile()">{{ current_user.username[0]|upper }}</button>
+        <div class="profile-dropdown" id="profileDropdown">
+          <div class="profile-info">
+            <div class="profile-name">{{ current_user.username }}</div>
+            <div class="profile-email">{{ current_user.email }}</div>
+          </div>
+          <ul class="profile-menu">
+            <li onclick="window.location.href='/profile'">View Profile</li>
+            <li class="logout" onclick="window.location.href='/logout'">Logout</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <aside class="sidebar">
+    <div class="sidebar-item" onclick="window.location.href='/scan'">📱 Scan QR</div>
+    <div class="sidebar-item" onclick="window.location.href='/dashboard'">📊 Dashboard</div>
+    <div class="sidebar-item" onclick="window.location.href='/history'">📋 Scan History</div>
+    <div class="sidebar-item" onclick="window.location.href='/reported-threats'">🚩 Reported Threats</div>
+    <div class="sidebar-item" onclick="window.location.href='/settings'">⚙️ Settings</div>
+  </aside>
+  <main class="main-content">
+    <div class="container">
+      <div id="resultContent" style="display: none;">
+      {% if scan_id and qr_type %}
+      <!-- Summary Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📊</span>
+            <span>Scan Summary</span>
+          </div>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-label">QR Type</div>
+            <div class="summary-value type">{{ qr_type }}</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Status</div>
+            <div>
+              {% if analysis.risk_level == 'SAFE' %}
+                <span class="status-pill pill-safe">✓ SAFE</span>
+              {% elif analysis.risk_level == 'SUSPICIOUS' %}
+                <span class="status-pill pill-suspicious">⚠ SUSPICIOUS</span>
+              {% else %}
+                <span class="status-pill pill-fraud">✗ FRAUD</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Risk Score</div>
+            <div class="summary-value score">{{ analysis.score }}<span style="font-size: 1rem; color: #666;">/100</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score Visualization -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📈</span>
+            <span>Trust Score</span>
+          </div>
+        </div>
+        <div class="score-section">
+          <div class="score-circle">
+            <svg viewBox="0 0 100 100">
+              <circle class="circle-bg" cx="50" cy="50" r="45"/>
+              <circle class="circle-progress {% if analysis.risk_level == 'SAFE' %}safe{% elif analysis.risk_level == 'SUSPICIOUS' %}suspicious{% else %}fraud{% endif %}" cx="50" cy="50" r="45" stroke-dasharray="{{ analysis.score * 2.83 }} 283"/>
+            </svg>
+            <div class="score-number">
+              <span class="num">{{ analysis.score }}</span>
+              <span class="label">Score</span>
+            </div>
+          </div>
+          <div class="score-details">
+            <h3>Risk Level: {{ analysis.risk_level }}</h3>
+            <div class="progress-bar-container">
+              <div class="progress-bar {% if analysis.risk_level == 'SAFE' %}safe{% elif analysis.risk_level == 'SUSPICIOUS' %}suspicious{% else %}fraud{% endif %}" style="width: {{ analysis.score }}%"></div>
+            </div>
+            <div class="progress-labels">
+              <span>0 (High Risk)</span>
+              <span>{{ analysis.score }}% Trust</span>
+              <span>100 (Safe)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk Analysis -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">🔍</span>
+            <span>Risk Analysis Engine</span>
+          </div>
+        </div>
+        <div class="risk-grid">
+          {% if analysis.triggered_features %}
+            <div class="risk-box danger">
+              <div class="risk-header">❌ Risk Factors Detected ({{ analysis.triggered_features|length }})</div>
+              <div class="risk-pills">
+                {% for feature in analysis.triggered_features %}
+                  <span class="risk-pill">{{ feature }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% else %}
+            <div class="risk-box safe">
+              <div class="risk-header">✅ No Threats Detected</div>
+              <div class="risk-pills">
+                <span class="risk-pill">✓ All checks passed</span>
+                <span class="risk-pill">✓ No suspicious patterns</span>
+                <span class="risk-pill">✓ Safe to use</span>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if qr_type == 'UPI/Payment' %}
+      <!-- Phishing & Malware Risk -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">⚠️</span>
+            <span>Threat Assessment</span>
+          </div>
+        </div>
+        <div class="threat-grid">
+          <div class="threat-item">
+            <div class="threat-label">🎣 Phishing Risk</div>
+            <div class="threat-value {% if analysis.phishing_risk == 'LOW' %}safe{% elif analysis.phishing_risk == 'MODERATE' %}warning{% else %}danger{% endif %}">
+              {% if analysis.phishing_risk == 'LOW' %}🟢 LOW{% elif analysis.phishing_risk == 'MODERATE' %}🟡 MODERATE{% else %}🔴 HIGH{% endif %}
+            </div>
+          </div>
+          <div class="threat-item">
+            <div class="threat-label">🦠 Malware Risk</div>
+            <div class="threat-value {% if analysis.malware_risk == 'LOW' %}safe{% elif analysis.malware_risk == 'MODERATE' %}warning{% else %}danger{% endif %}">
+              {% if analysis.malware_risk == 'LOW' %}🟢 LOW{% elif analysis.malware_risk == 'MODERATE' %}🟡 MODERATE{% else %}🔴 HIGH{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="recommendation-box {% if analysis.risk_level == 'SAFE' %}safe{% elif analysis.risk_level == 'SUSPICIOUS' %}warning{% else %}danger{% endif %}">
+          <span class="rec-icon">
+            {% if analysis.risk_level == 'SAFE' %}✅{% elif analysis.risk_level == 'SUSPICIOUS' %}⚠️{% else %}🚫{% endif %}
+          </span>
+          <span class="rec-text">{{ analysis.recommendation }}</span>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Decoded Content -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📋</span>
+            <span>Decoded Content</span>
+          </div>
+        </div>
+        <div class="code-container">
+          <code class="code-content" id="qrContent">{{ content }}</code>
+          <button class="copy-btn" onclick="copyContent()">📋 Copy</button>
+        </div>
+      </div>
+
+      <!-- Details Section -->
+      {% if analysis.extracted_data %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">🔎</span>
+            <span>Extracted Details</span>
+          </div>
+        </div>
+        <div class="details-grid">
+          {% if analysis.extracted_data.upi_id %}
+          <div class="detail-card">
+            <div class="detail-icon upi">💳</div>
+            <div class="detail-info">
+              <div class="detail-label">UPI ID</div>
+              <div class="detail-value upi">{{ analysis.extracted_data.upi_id }}</div>
+            </div>
+          </div>
+          {% endif %}
+          {% if analysis.extracted_data.payee_name %}
+          <div class="detail-card">
+            <div class="detail-icon name">👤</div>
+            <div class="detail-info">
+              <div class="detail-label">Payee Name</div>
+              <div class="detail-value">{{ analysis.extracted_data.payee_name }}</div>
+            </div>
+          </div>
+          {% endif %}
+          {% if analysis.extracted_data.amount %}
+          <div class="detail-card">
+            <div class="detail-icon amount">💰</div>
+            <div class="detail-info">
+              <div class="detail-label">Amount</div>
+              <div class="detail-value amount">₹{{ analysis.extracted_data.amount }}</div>
+            </div>
+          </div>
+          {% endif %}
+          {% if analysis.extracted_data.url %}
+          <div class="detail-card">
+            <div class="detail-icon url">🌐</div>
+            <div class="detail-info">
+              <div class="detail-label">URL</div>
+              <div class="detail-value url">{{ analysis.extracted_data.url }}</div>
+            </div>
+          </div>
+          {% endif %}
+          {% if analysis.extracted_data.wifi_ssid %}
+          <div class="detail-card">
+            <div class="detail-icon wifi">📶</div>
+            <div class="detail-info">
+              <div class="detail-label">WiFi Network</div>
+              <div class="detail-value">{{ analysis.extracted_data.wifi_ssid }}</div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Action Buttons -->
+      <div class="actions-row">
+        <button class="action-btn primary" onclick="window.location.href='/scan'">🔄 Scan Another QR</button>
+        <button class="action-btn secondary" onclick="window.location.href='/dashboard'">📊 Dashboard</button>
+        {% if analysis.risk_level == 'FRAUD' %}
+        <button class="action-btn danger" onclick="reportThreat()">🚩 Report QR</button>
+        <div id="reportModal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:3000; align-items:center; justify-content:center;">
+          <div class="modal-content" style="background:#1a1f35; padding:30px; border-radius:16px; max-width:400px; text-align:center; border:1px solid rgba(0,255,150,0.2);">
+            <h3 style="color:#fff; margin-bottom:15px;">Report this QR Code?</h3>
+            <p style="color:#888; margin-bottom:25px;">This QR code will be added to Reported Threats.</p>
+            <form method="POST" action="/report" id="reportForm">
+              <input type="hidden" name="content" value="{{ content }}">
+              <input type="hidden" name="qr_type" value="{{ qr_type }}">
+              <input type="hidden" name="risk_level" value="{{ analysis.risk_level }}">
+              <input type="hidden" name="reason" value="{{ analysis.triggered_features|join(', ') if analysis.triggered_features else '' }}">
+              <button type="submit" class="action-btn danger" style="flex:none; width:100%;">✓ Confirm Report</button>
+            </form>
+            <button class="action-btn secondary" onclick="closeModal()" style="flex:none; width:100%; margin-top:10px;">Cancel</button>
+          </div>
+        </div>
+        <script>
+          function reportThreat() { document.getElementById('reportModal').style.display = 'flex'; }
+          function closeModal() { document.getElementById('reportModal').style.display = 'none'; }
+        </script>
+        {% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </main>
+  <script>
+    function toggleProfile() {
+      document.getElementById('profileDropdown').classList.toggle('show');
+    }
+    document.addEventListener('click', function(e) {
+      const profile = document.querySelector('.profile-container');
+      if (profile && !profile.contains(e.target)) {
+        document.getElementById('profileDropdown').classList.remove('show');
+      }
+    });
+    function copyContent() {
+      const content = document.getElementById('qrContent').textContent;
+      navigator.clipboard.writeText(content).then(function() {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = '✓ Copied!';
+        btn.style.background = 'rgba(0,255,150,0.25)';
+        setTimeout(() => {
+          btn.textContent = '📋 Copy';
+          btn.style.background = '';
+        }, 2000);
+      });
+    }
+    function checkAndRedirect() {
+      const resultContent = document.getElementById('resultContent');
+      if (!resultContent || resultContent.style.display === 'none' || !resultContent.innerHTML.trim()) {
+        window.location.href = '/scan';
+      } else {
+        resultContent.style.display = 'block';
+      }
+    }
+    checkAndRedirect();
+  </script>
+</body>
+</html>

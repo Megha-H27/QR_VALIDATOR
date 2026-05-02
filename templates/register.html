@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Validator - Register</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0a0f1f;
+      color: white;
+    }
+
+    .background {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background-image: linear-gradient(rgba(0,255,150,0.1) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0,255,150,0.1) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .login-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      backdrop-filter: blur(15px);
+      background: rgba(255,255,255,0.05);
+      padding: 40px;
+      border-radius: 15px;
+      width: 350px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,255,150,0.3);
+    }
+
+    .card h1 {
+      margin: 0 0 5px 0;
+      background: linear-gradient(135deg, #00ff95, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: #aaa;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.1);
+      padding: 12px 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+
+    .input-group span {
+      margin-right: 10px;
+      font-size: 18px;
+    }
+
+    .input-group input {
+      flex: 1;
+      border: none;
+      background: none;
+      color: white;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .input-group input::placeholder {
+      color: #888;
+    }
+
+    .input-group button {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 5px;
+    }
+
+    .strength {
+      text-align: left;
+      margin-bottom: 15px;
+      font-size: 12px;
+    }
+
+    .strength-bar {
+      height: 6px;
+      background: #111;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      gap: 3px;
+      margin-bottom: 5px;
+    }
+
+    .strength-segment {
+      flex: 1;
+      height: 100%;
+      background: #333;
+      border-radius: 3px;
+      transition: background 0.3s;
+    }
+
+    .strength-segment.weak { background: #ff5252; }
+    .strength-segment.medium { background: #ffb300; }
+    .strength-segment.strong { background: #00ff95; }
+
+    .strength-text {
+      color: #888;
+    }
+
+    .terms {
+      text-align: left;
+      font-size: 12px;
+      margin-bottom: 20px;
+      color: #aaa;
+    }
+
+    .terms a {
+      color: #00ff95;
+      text-decoration: none;
+    }
+
+    .terms a:hover {
+      text-decoration: underline;
+    }
+
+    .register-btn {
+      width: 100%;
+      padding: 12px;
+      background: #00ff95;
+      border: none;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #0a0f1f;
+      font-size: 14px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .register-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0,255,150,0.4);
+    }
+
+    .divider {
+      margin: 15px 0;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .login-link {
+      font-size: 12px;
+      margin-top: 15px;
+      color: #aaa;
+    }
+
+    .login-link a {
+      color: #00ff95;
+      text-decoration: none;
+    }
+
+    .login-link a:hover {
+      text-decoration: underline;
+    }
+
+    .flashes {
+      margin-bottom: 15px;
+    }
+
+    .alert {
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .alert-error {
+      background: rgba(255,82,82,0.2);
+      border: 1px solid #ff5252;
+      color: #ff5252;
+    }
+
+    .alert-success {
+      background: rgba(0,255,150,0.2);
+      border: 1px solid #00ff95;
+      color: #00ff95;
+    }
+  </style>
+</head>
+<body>
+
+<div class="background"></div>
+
+<div class="login-container">
+  <div class="card">
+    
+    <h1>QR Validator</h1>
+    <p class="subtitle">Create Account</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form id="registerForm" method="POST" action="{{ url_for('register') }}">
+      <div class="input-group">
+        <span>👤</span>
+        <input type="text" name="username" placeholder="Username" required>
+      </div>
+
+      <div class="input-group">
+        <span>📧</span>
+        <input type="email" name="email" placeholder="Email" required>
+      </div>
+
+      <div class="input-group">
+        <span>🔑</span>
+        <input type="password" id="password" name="password" placeholder="Password" required minlength="6">
+        <button type="button" onclick="togglePassword('password')">👁</button>
+      </div>
+
+      <div class="strength">
+        <div class="strength-bar">
+          <div class="strength-segment" id="seg1"></div>
+          <div class="strength-segment" id="seg2"></div>
+          <div class="strength-segment" id="seg3"></div>
+          <div class="strength-segment" id="seg4"></div>
+        </div>
+        <span class="strength-text" id="strengthText">Password strength: Empty</span>
+      </div>
+
+      <div class="input-group">
+        <span>🔐</span>
+        <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm Password" required>
+        <button type="button" onclick="togglePassword('confirm_password')">👁</button>
+      </div>
+
+      <button type="submit" class="register-btn">Create Account</button>
+
+      <p class="login-link">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+    </form>
+
+  </div>
+</div>
+
+<script>
+  function togglePassword(inputId) {
+    const pass = document.getElementById(inputId);
+    pass.type = pass.type === 'password' ? 'text' : 'password';
+  }
+
+  document.getElementById('password').addEventListener('input', function() {
+    const password = this.value;
+    let strength = 0;
+    
+    if (password.length >= 6) strength++;
+    if (password.length >= 8) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/[0-9]/.test(password)) strength++;
+    if (/[^A-Za-z0-9]/.test(password)) strength++;
+    
+    const segments = ['seg1', 'seg2', 'seg3', 'seg4'];
+    const colors = ['', 'weak', 'weak', 'medium', 'strong', 'strong'];
+    const texts = ['Empty', 'Very Weak', 'Weak', 'Medium', 'Strong', 'Very Strong'];
+    
+    for (let i = 0; i < 4; i++) {
+      const seg = document.getElementById(segments[i]);
+      seg.className = 'strength-segment';
+      if (i < strength) {
+        seg.classList.add(colors[strength]);
+      }
+    }
+    
+    document.getElementById('strengthText').textContent = 'Password strength: ' + texts[Math.min(strength, 5)];
+  });
+</script>
+</body>
+</html>

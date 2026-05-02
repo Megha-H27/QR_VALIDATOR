@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QR Validator - Scan History</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #0a0f1f 0%, #1a1f2e 50%, #0f1420 100%); color: white; min-height: 100vh; }
+    
+    .navbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(0, 255, 150, 0.2); position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+    .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #00ff95, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-right { display: flex; align-items: center; gap: 15px; }
+    .profile-container { position: relative; }
+    .profile-btn { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00ff95, #00d4ff); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: #0a0f1f; }
+    .profile-dropdown { position: absolute; top: 50px; right: 0; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(0, 255, 150, 0.2); border-radius: 12px; padding: 15px; min-width: 200px; display: none; z-index: 2000; }
+    .profile-dropdown.show { display: block; }
+    .profile-info { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .profile-name { font-weight: bold; color: #fff; }
+    .profile-email { color: #888; font-size: 0.85rem; }
+    .profile-menu { list-style: none; }
+    .profile-menu li { padding: 10px 12px; border-radius: 8px; cursor: pointer; color: #ccc; }
+    .profile-menu li:hover { background: rgba(0, 255, 150, 0.1); color: #00ff95; }
+    .profile-menu li.logout { color: #ff5252; }
+    
+    .sidebar { position: fixed; left: 0; top: 60px; width: 220px; height: calc(100vh - 60px); background: rgba(15, 23, 42, 0.8); border-right: 1px solid rgba(0, 255, 150, 0.2); padding: 20px; overflow-y: auto; }
+    .sidebar-item { padding: 12px 15px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; color: #aaa; }
+    .sidebar-item:hover, .sidebar-item.active { background: rgba(0, 255, 150, 0.15); color: #00ff95; }
+    
+    .main-content { margin-left: 220px; padding: 30px; padding-top: 90px; min-height: 100vh; }
+    .card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(0, 255, 150, 0.2); border-radius: 15px; padding: 25px; margin-bottom: 20px; }
+    .card h2 { color: #00ff95; margin-bottom: 20px; }
+    .history-table { width: 100%; border-collapse: collapse; }
+    .history-table th, .history-table td { padding: 15px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .history-table th { color: #888; font-weight: 500; }
+    .badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .badge-safe { background: rgba(0, 255, 150, 0.2); color: #00ff95; }
+    .badge-danger { background: rgba(255, 82, 82, 0.2); color: #ff5252; }
+    .badge-moderate { background: rgba(255, 179, 0, 0.2); color: #ffb300; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #666; }
+    .nav-left { display: flex; align-items: center; }
+    .back-btn { padding: 8px 16px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+    .back-btn:hover { background: rgba(255,255,255,0.2); border-color: #00ff95; color: #00ff95; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-left">
+      <button class="back-btn" onclick="window.location.href='/scan'">← Back to Scan</button>
+    </div>
+    <div class="logo">🔒 QR Validator</div>
+    <div class="nav-right">
+      <div class="profile-container">
+        <button class="profile-btn" onclick="toggleProfile()">{{ current_user.username[0]|upper }}</button>
+        <div class="profile-dropdown" id="profileDropdown">
+          <div class="profile-info">
+            <div class="profile-name">{{ current_user.username }}</div>
+            <div class="profile-email">{{ current_user.email }}</div>
+          </div>
+          <ul class="profile-menu">
+            <li onclick="window.location.href='/profile'">View Profile</li>
+            <li class="logout" onclick="window.location.href='/logout'">Logout</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <aside class="sidebar">
+    <div class="sidebar-item" onclick="window.location.href='/scan'">📱 Scan QR</div>
+    <div class="sidebar-item" onclick="window.location.href='/dashboard'">📊 Dashboard</div>
+    <div class="sidebar-item active">📋 Scan History</div>
+    <div class="sidebar-item" onclick="window.location.href='/reported-threats'">🚩 Reported Threats</div>
+    <div class="sidebar-item" onclick="window.location.href='/settings'">⚙️ Settings</div>
+  </aside>
+
+  <main class="main-content">
+    <h1 style="margin-bottom: 30px;">Scan History</h1>
+    
+    {% if scans %}
+    <div class="card">
+      <h2>All Scans ({{ scans|length }})</h2>
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Content</th>
+            <th>Status</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for scan in scans %}
+          <tr>
+            <td>{{ scan.qr_type }}</td>
+            <td>{{ scan.content[:50] }}...</td>
+            <td><span class="badge badge-{{ 'safe' if scan.safety_status == 'SAFE' else 'danger' if scan.safety_status in ['FRAUD', 'DANGEROUS'] else 'moderat' }}">{{ scan.safety_status }}</span></td>
+            <td>{{ scan.created_at[:19] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p style="font-size: 1.2rem; margin-bottom: 10px;">No scan history</p>
+      <p>Scan QR codes to see them here</p>
+    </div>
+    {% endif %}
+  </main>
+
+  <script>
+    function toggleProfile() {
+      document.getElementById('profileDropdown').classList.toggle('show');
+    }
+    document.addEventListener('click', function(e) {
+      const profile = document.querySelector('.profile-container');
+      if (profile && !profile.contains(e.target)) {
+        document.getElementById('profileDropdown').classList.remove('show');
+      }
+    });
+  </script>
+</body>
+</html>
